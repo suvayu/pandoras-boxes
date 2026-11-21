@@ -1,4 +1,4 @@
 FROM localhost/build-vulkan:latest
 
-RUN dnf -y install rocm-devel && \
+RUN dnf -y install rocm rocm-devel && \
     dnf clean all
