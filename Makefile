@@ -40,7 +40,7 @@ GREEN	:= \e[32m
 BOLD	:= \e[1m
 CLEAR	:= \e[0;0m
 
-.PHONY: all $(RUNTIMES) rocm-nightly help
+.PHONY: $(RUNTIMES) rocm-nightly help
 
 vulkan:
 	$(call PODMAN_BUILD,$@)
