@@ -1,0 +1,10 @@
+FROM localhost/build-vulkan:latest
+
+ARG ROCM_PACKAGES="<missing-pkgnames>"
+
+COPY rocm-nightly /usr/local/bin/
+
+RUN /usr/local/bin/rocm-nightly -y install \
+        ${ROCM_PACKAGES} \
+        rocwmma-devel && \
+    dnf clean all

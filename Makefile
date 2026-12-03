@@ -1,6 +1,6 @@
 IMAGE_PREFIX	?= localhost
 RUNTIMES	:= vulkan rocm oneapi openvino
-ROCM_PACKAGES	:= amdrocm{,-core-sdk}????-gfx1151 rocwmma-devel
+ROCM_PACKAGES	:= amdrocm{,-core-sdk}????-gfx1151
 
 # common container options
 dev  := --device /dev/dri
@@ -19,9 +19,9 @@ vulkan_opts   := $(dev) $(grps) $(sec)
 rocm_opts     := $(dev) --device /dev/kfd $(grps) $(sec)
 openvino_opts := $(dev) $(grps) $(sec) --env=GGML_OPENVINO_DEVICE=GPU --env=GGML_OPENVINO_STATEFUL_EXECUTION=1
 
-# $(1) = image base name
+# $(1) = image base name, $(2) = options
 define PODMAN_BUILD
-	GITHUB_TOKEN=$(gh_tok) podman build --pull=newer $(secmnt) -t $(IMAGE_PREFIX)/build-$(1):latest -f Containerfile.$(1) .
+	GITHUB_TOKEN=$(gh_tok) podman build --pull=newer $(secmnt) -t $(IMAGE_PREFIX)/build-$(1):latest $(2) -f Containerfile.$(1) .
 endef
 
 # $(1) = container base name, $(2) = image base name, $(3) = options
@@ -40,7 +40,7 @@ GREEN	:= \e[32m
 BOLD	:= \e[1m
 CLEAR	:= \e[0;0m
 
-.PHONY: all $(RUNTIMES) rocm-nightly update-rocm-nightly help
+.PHONY: all $(RUNTIMES) rocm-nightly help
 
 vulkan:
 	$(call PODMAN_BUILD,$@)
@@ -51,11 +51,8 @@ rocm oneapi openvino:%:	vulkan
 	$(call TOOLBOX_CREATE,$@,$@,$($@_opts))
 
 rocm-nightly:	vulkan
-	$(call TOOLBOX_CREATE,$@,$<)
-	$(call TOOLBOX_RUN,$@,${HOME}/bin/rocm-nightly -y install $(ROCM_PACKAGES))
-
-update-rocm-nightly:
-	$(call TOOLBOX_RUN,rocm-nightly,./rocm-nightly -y upgrade $(ROCM_PACKAGES))
+	$(call PODMAN_BUILD,$@,--build-arg=ROCM_PACKAGES=$(ROCM_PACKAGES))
+	$(call TOOLBOX_CREATE,$@,$@,$(rocm_opts))
 
 help:
 	@printf '$(GREEN)$(BOLD)%s$(CLEAR)|' $(RUNTIMES) | sed -e 's/|$$//'; \
